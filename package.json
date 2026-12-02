@@ -1,0 +1,72 @@
+{
+  "name": "myssh",
+  "version": "0.1.0",
+  "description": "SSH client with profile management and tabbed sessions",
+  "main": "src/main/main.js",
+  "scripts": {
+    "sync-vendor": "node scripts/sync-vendor.js",
+    "make-icon": "node scripts/make-icon.js",
+    "prestart": "node scripts/sync-vendor.js",
+    "start": "electron .",
+    "prepack": "node scripts/sync-vendor.js && node scripts/make-icon.js",
+    "pack": "electron-builder --dir",
+    "predist": "node scripts/sync-vendor.js && node scripts/make-icon.js",
+    "dist": "electron-builder"
+  },
+  "author": {
+    "name": "Martin Yoon",
+    "email": "golden.yoons@gmail.com"
+  },
+  "license": "MIT",
+  "build": {
+    "appId": "com.myssh.client",
+    "productName": "MySSH",
+    "copyright": "Copyright © 2026 Martin Yoon",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!node_modules/@xterm/**",
+      "!node_modules/nan/**"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "MySSH"
+    },
+    "portable": {
+      "artifactName": "MySSH-${version}-portable.exe"
+    }
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "electron": "^45.1.0",
+    "electron-builder": "^26.18.0"
+  }
+}

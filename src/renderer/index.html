@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:;"
+    />
+    <title>MySSH</title>
+    <link rel="stylesheet" href="vendor/xterm.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app">
+      <!-- Icons are inline SVG: the CSP is default-src 'none' and there is no
+           icon font or asset pipeline. Buttons carry data-action, the same
+           names the native menu sends. -->
+      <div id="toolbar" class="toolbar">
+        <div class="tool-group">
+          <button class="tool" type="button" data-action="quick-connect" title="Quick Connect (Ctrl+Shift+Q)">
+            <svg viewBox="0 0 16 16"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" /></svg>
+          </button>
+          <button class="tool" type="button" data-action="new-profile" title="New Profile (Ctrl+Shift+N)">
+            <svg viewBox="0 0 16 16"><path d="M9.5 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5z M9.5 1.5V5H13 M8 7.5v5 M5.5 10h5" /></svg>
+          </button>
+        </div>
+        <div class="tool-group">
+          <button class="tool" type="button" data-action="reconnect" title="Reconnect (Ctrl+Shift+R)">
+            <svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9 M13.5 2v3h-3" /></svg>
+          </button>
+          <button class="tool" type="button" data-action="close-tab" title="Close Tab (Ctrl+Shift+W)">
+            <svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11z M6 6.5l4 3 M10 6.5l-4 3" /></svg>
+          </button>
+        </div>
+        <div class="tool-group">
+          <button class="tool" type="button" data-action="copy" title="Copy (Ctrl+Shift+C)">
+            <svg viewBox="0 0 16 16"><path d="M5.5 5.5h8v8h-8z M10.5 5.5v-3h-8v8h3" /></svg>
+          </button>
+          <button class="tool" type="button" data-action="paste" title="Paste (Ctrl+Shift+V)">
+            <svg viewBox="0 0 16 16"><path d="M5.5 2.5h-2v12h9v-12h-2 M5.5 1.5h5v2.5h-5z" /></svg>
+          </button>
+          <button class="tool" type="button" data-action="history" title="Command History (Ctrl+Shift+H)">
+            <svg viewBox="0 0 16 16"><path d="M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 0 1 0-11z M8 5v3.2l2.2 1.5" /></svg>
+          </button>
+        </div>
+        <div class="tool-group">
+          <button class="tool" type="button" data-action="appearance" title="Appearance">
+            <svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13c1 0 1.3-.8.8-1.6-.6-.9 0-2 1-2h1.7a3 3 0 0 0 3-3C14.5 4.3 11.6 1.5 8 1.5z M4.8 7.2h.01 M6.8 4.6h.01 M10 4.6h.01" /></svg>
+          </button>
+          <button class="tool" type="button" data-action="known-hosts" title="Known Hosts">
+            <svg viewBox="0 0 16 16"><path d="M5.5 7a3 3 0 1 1 2.3 2.9L6.5 11.2H5v1.5H3.5v1.8h-2v-2.2l4.3-4.3A3 3 0 0 1 5.5 7z M9.8 6.2h.01" /></svg>
+          </button>
+        </div>
+
+        <form id="qc-form" class="quick-connect" autocomplete="off">
+          <span class="qc-label">Quick Connect</span>
+          <input id="qc-host" type="text" placeholder="host or user@host:port" spellcheck="false" />
+          <input id="qc-port" type="number" min="1" max="65535" value="22" title="Port" />
+          <input id="qc-user" type="text" placeholder="username" spellcheck="false" />
+          <select id="qc-auth" title="Authentication">
+            <option value="password">Password</option>
+            <option value="agent">Agent</option>
+          </select>
+          <button class="btn btn-primary btn-sm" type="submit">Connect</button>
+        </form>
+      </div>
+
+      <aside class="sidebar">
+        <header class="sidebar-head">
+          <h1>Session Manager</h1>
+          <button id="btn-new" class="btn btn-primary btn-sm" type="button">+ New</button>
+        </header>
+
+        <div class="sidebar-search">
+          <input id="filter" type="search" placeholder="Filter profiles" autocomplete="off" />
+        </div>
+
+        <ul id="profile-list" class="profile-list"></ul>
+      </aside>
+
+      <main class="main">
+        <div id="tabbar" class="tabbar"></div>
+
+        <div id="terminals" class="terminals">
+          <section id="welcome" class="welcome">
+            <h2>No open session</h2>
+            <p>
+              Pick a profile in the session manager, or type a host into
+              <strong>Quick Connect</strong> above.
+            </p>
+            <ul class="hints">
+              <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd> — quick connect</li>
+              <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> — new profile</li>
+              <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> / <kbd>V</kbd> — copy and paste</li>
+              <li><kbd>Ctrl</kbd>+<kbd>Tab</kbd> — next tab</li>
+              <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> — close tab</li>
+              <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> — reconnect a dropped tab</li>
+              <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> — command history</li>
+              <li>Drag to copy · right-click to paste</li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Types a line into the active session, or into every connected one. -->
+        <form id="cmd-form" class="cmdwin" autocomplete="off">
+          <select id="cmd-target" title="Where the line goes">
+            <option value="active">Active tab</option>
+            <option value="all">All sessions</option>
+          </select>
+          <input
+            id="cmd-input"
+            type="text"
+            placeholder="Command window — Enter sends the line (Ctrl+Shift+K)"
+            spellcheck="false"
+          />
+          <button class="btn btn-sm" type="submit">Send</button>
+        </form>
+      </main>
+
+      <div id="buttonbar" class="buttonbar">
+        <div id="buttonbar-list" class="buttonbar-list"></div>
+        <button id="btn-add-button" class="btn btn-ghost btn-sm" type="button" title="Add a button">
+          +
+        </button>
+      </div>
+
+      <div id="statusbar" class="statusbar">
+        <span id="status-text">Ready</span>
+        <span class="spacer"></span>
+        <span id="antiidle-info" class="muted small"></span>
+        <button id="btn-antiidle" class="btn btn-ghost btn-sm hidden" type="button">
+          Anti-idle: off
+        </button>
+        <span id="app-version" class="muted"></span>
+      </div>
+    </div>
+
+    <!-- profile editor -->
+    <div id="editor-backdrop" class="backdrop hidden">
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+        <h2 id="editor-title">New profile</h2>
+        <form id="editor-form" autocomplete="off">
+          <div class="grid">
+            <label class="field span2">
+              <span>Name</span>
+              <input name="name" type="text" placeholder="prod-web" />
+            </label>
+
+            <label class="field span2">
+              <span>Folder <span class="muted">use / to nest</span></span>
+              <input
+                name="folder"
+                type="text"
+                list="folder-list"
+                placeholder="Production/Web"
+                autocomplete="off"
+              />
+              <datalist id="folder-list"></datalist>
+            </label>
+
+            <label class="field span3">
+              <span>Host</span>
+              <input name="host" type="text" placeholder="192.168.0.10" required />
+            </label>
+
+            <label class="field">
+              <span>Port</span>
+              <input name="port" type="number" min="1" max="65535" value="22" />
+            </label>
+
+            <label class="field span2">
+              <span>Username</span>
+              <input name="username" type="text" placeholder="deploy" required />
+            </label>
+
+            <label class="field span2">
+              <span>Authentication</span>
+              <select name="authType">
+                <option value="key">Private key</option>
+                <option value="password">Password</option>
+                <option value="agent">SSH agent</option>
+              </select>
+            </label>
+
+            <label class="field span4" data-when="key">
+              <span>Private key file</span>
+              <span class="row">
+                <input name="keyPath" type="text" placeholder="C:\Users\you\.ssh\id_ed25519" />
+                <button id="btn-browse-key" class="btn btn-ghost btn-sm" type="button">Browse</button>
+              </span>
+            </label>
+
+            <p class="field span4 note" data-when="agent">
+              Uses the running OpenSSH agent. On Windows, start it with
+              <code>Start-Service ssh-agent</code> and add keys with <code>ssh-add</code>.
+            </p>
+
+            <label class="field span2">
+              <span>Command on connect <span class="muted">(optional)</span></span>
+              <input name="initialCommand" type="text" placeholder="cd /var/www &amp;&amp; ls" />
+            </label>
+
+            <label class="field span2">
+              <span>Terminal theme</span>
+              <select name="themeName"></select>
+            </label>
+
+            <div class="field span4 divider">
+              <label class="checkbox tight">
+                <input name="antiIdleEnabled" type="checkbox" />
+                <span>Keep the session alive while idle (anti-idle)</span>
+              </label>
+            </div>
+
+            <label class="field span2" data-anti>
+              <span>Send every</span>
+              <span class="row">
+                <input name="antiIdleInterval" type="number" min="10" max="3600" value="120" />
+                <span class="suffix">sec</span>
+              </span>
+            </label>
+
+            <label class="field span2" data-anti>
+              <span>What to send</span>
+              <select name="antiIdlePayload">
+                <option value="null">NUL byte — invisible</option>
+                <option value="space-bs">Space + backspace</option>
+                <option value="ctrl-q">Ctrl+Q (XON)</option>
+                <option value="newline">Enter — runs an empty command</option>
+                <option value="custom">Custom text</option>
+              </select>
+            </label>
+
+            <label class="field span4" data-anti data-anti-custom>
+              <span
+                >Custom payload
+                <span class="muted">\n \r \t \0 are expanded</span></span
+              >
+              <input name="antiIdleCustom" type="text" placeholder="\n" />
+            </label>
+
+            <p class="field span4 note" data-anti>
+              Only sent while you are not typing. The byte goes into the shell, which is what
+              resets input-based timers such as <code>TMOUT</code>; the SSH keepalive this app
+              already sends does not reach the shell.
+            </p>
+          </div>
+
+          <p id="editor-error" class="error hidden"></p>
+          <p id="editor-secrets" class="muted small hidden"></p>
+
+          <div class="modal-actions">
+            <button id="btn-editor-delete" class="btn btn-danger btn-sm" type="button">Delete</button>
+            <span class="spacer"></span>
+            <button id="btn-editor-cancel" class="btn btn-ghost" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- credential prompt -->
+    <div id="prompt-backdrop" class="backdrop hidden">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
+        <h2 id="prompt-title">Password</h2>
+        <p id="prompt-instructions" class="muted small"></p>
+        <form id="prompt-form" autocomplete="off">
+          <div id="prompt-fields"></div>
+          <label id="prompt-save-row" class="checkbox hidden">
+            <input id="prompt-save" type="checkbox" />
+            <span>Remember this (encrypted with your Windows account)</span>
+          </label>
+          <div class="modal-actions">
+            <span class="spacer"></span>
+            <button id="btn-prompt-cancel" class="btn btn-ghost" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">OK</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- host key confirmation -->
+    <div id="hostkey-backdrop" class="backdrop hidden">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hostkey-title">
+        <h2 id="hostkey-title">Unknown host key</h2>
+        <p id="hostkey-body"></p>
+        <dl class="kv">
+          <dt>Host</dt><dd id="hostkey-host"></dd>
+          <dt>Key type</dt><dd id="hostkey-type"></dd>
+          <dt>Fingerprint</dt><dd id="hostkey-fp" class="mono"></dd>
+        </dl>
+        <div id="hostkey-known" class="hidden">
+          <dl class="kv">
+            <dt>Previously</dt><dd id="hostkey-prev" class="mono"></dd>
+          </dl>
+        </div>
+        <div class="modal-actions">
+          <span class="spacer"></span>
+          <button id="btn-hostkey-reject" class="btn btn-ghost" type="button">Reject</button>
+          <button id="btn-hostkey-accept" class="btn btn-primary" type="button">Trust and continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- appearance -->
+    <div id="appearance-backdrop" class="backdrop hidden">
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="ap-title">
+        <h2 id="ap-title">Appearance</h2>
+        <div class="grid">
+          <label class="field span2">
+            <span>Theme</span>
+            <select id="ap-theme"></select>
+          </label>
+
+          <label class="field">
+            <span>Font</span>
+            <select id="ap-font"></select>
+          </label>
+
+          <label class="field">
+            <span>Size</span>
+            <input id="ap-size" type="number" min="8" max="32" />
+          </label>
+
+          <label class="field span2">
+            <span>Cursor</span>
+            <select id="ap-cursor">
+              <option value="block">Block</option>
+              <option value="bar">Bar</option>
+              <option value="underline">Underline</option>
+            </select>
+          </label>
+
+          <div class="field span2">
+            <span>Behaviour</span>
+            <label class="checkbox tight">
+              <input id="ap-blink" type="checkbox" />
+              <span>Blinking cursor</span>
+            </label>
+            <label class="checkbox tight">
+              <input id="ap-copysel" type="checkbox" />
+              <span>Copy on selection (drag)</span>
+            </label>
+            <label class="checkbox tight">
+              <input id="ap-rclick" type="checkbox" />
+              <span>Right-click pastes</span>
+            </label>
+            <label class="checkbox tight">
+              <input id="ap-history" type="checkbox" />
+              <span>Remember commands per profile</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="ap-preview" class="preview"></div>
+
+        <div id="ap-colors-wrap" class="hidden">
+          <p class="muted small colors-head">
+            Custom colours — picking a preset above and switching back to Custom copies it here.
+          </p>
+          <div id="ap-colors" class="colors"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="ap-reset" class="btn btn-ghost btn-sm" type="button">Defaults</button>
+          <span class="spacer"></span>
+          <button id="ap-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="ap-save" class="btn btn-primary" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- command history -->
+    <div id="history-backdrop" class="backdrop hidden">
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="hist-title">
+        <h2 id="hist-title">Command history</h2>
+        <p id="hist-sub" class="muted small"></p>
+        <input
+          id="hist-filter"
+          type="search"
+          placeholder="Filter — Enter inserts the top match"
+          autocomplete="off"
+        />
+        <div id="hist-list" class="hist-list"></div>
+        <p class="muted small">
+          The command is typed into the terminal without being run, so you can check it first.
+        </p>
+        <div class="modal-actions">
+          <button id="hist-clear" class="btn btn-danger btn-sm" type="button">Clear history</button>
+          <span class="spacer"></span>
+          <button id="hist-close" class="btn btn-primary" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- known hosts manager -->
+    <div id="hosts-backdrop" class="backdrop hidden">
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="hosts-title">
+        <h2 id="hosts-title">Known hosts</h2>
+        <div id="hosts-list" class="hosts-list"></div>
+        <div class="modal-actions">
+          <span class="spacer"></span>
+          <button id="btn-hosts-close" class="btn btn-primary" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- button bar editor -->
+    <div id="button-backdrop" class="backdrop hidden">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="button-title">
+        <h2 id="button-title">New button</h2>
+        <form id="button-form" autocomplete="off">
+          <label class="field">
+            <span>Label</span>
+            <input name="label" type="text" maxlength="32" placeholder="disk usage" />
+          </label>
+          <label class="field field-gap">
+            <span>Command <span class="muted">each line is sent followed by Enter</span></span>
+            <textarea name="command" rows="4" spellcheck="false" placeholder="df -h"></textarea>
+          </label>
+          <label class="checkbox">
+            <input name="enter" type="checkbox" checked />
+            <span>Press Enter after the last line</span>
+          </label>
+          <p id="button-error" class="error hidden"></p>
+          <div class="modal-actions">
+            <button id="btn-button-delete" class="btn btn-danger btn-sm" type="button">Delete</button>
+            <span class="spacer"></span>
+            <button id="btn-button-cancel" class="btn btn-ghost" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- one-line name prompt: new folder, rename (window.prompt does not exist in Electron) -->
+    <div id="name-backdrop" class="backdrop hidden">
+      <div class="modal modal-narrow" role="dialog" aria-modal="true" aria-labelledby="name-title">
+        <h2 id="name-title">Name</h2>
+        <form id="name-form" autocomplete="off">
+          <label class="field">
+            <span id="name-label">Name</span>
+            <input id="name-input" name="value" type="text" maxlength="64" spellcheck="false" />
+          </label>
+          <p id="name-error" class="error hidden"></p>
+          <div class="modal-actions">
+            <span class="spacer"></span>
+            <button id="btn-name-cancel" class="btn btn-ghost" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">OK</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- user guide; content lives in help.js -->
+    <div id="help-backdrop" class="backdrop hidden">
+      <div class="modal modal-help" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <h2 id="help-title">MySSH 사용 설명서</h2>
+        <div class="help">
+          <nav id="help-nav" class="help-nav"></nav>
+          <article id="help-body" class="help-body"></article>
+        </div>
+        <div class="modal-actions">
+          <span class="spacer"></span>
+          <button id="help-close" class="btn btn-primary" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="themes.js"></script>
+    <script src="help.js"></script>
+    <script src="vendor/xterm.js"></script>
+    <script src="vendor/addon-fit.js"></script>
+    <script src="vendor/addon-web-links.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>
