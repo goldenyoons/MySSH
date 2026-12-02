@@ -53,7 +53,8 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "MySSH"
+      "shortcutName": "MySSH",
+      "artifactName": "MySSH-Setup-${version}.exe"
     },
     "portable": {
       "artifactName": "MySSH-${version}-portable.exe"

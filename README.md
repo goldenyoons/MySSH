@@ -25,7 +25,7 @@ The full manual is in the app under **Help > User Guide** (currently in Korean).
 
 Get the latest build from [Releases](../../releases).
 
-- `MySSH Setup x.y.z.exe` — installer
+- `MySSH-Setup-x.y.z.exe` — installer
 - `MySSH-x.y.z-portable.exe` — portable, no installation
 
 The executables are not code-signed, so Windows SmartScreen may warn on first

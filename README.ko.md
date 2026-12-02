@@ -24,7 +24,7 @@ SecureCRT와 비슷한 화면 구성을 목표로 합니다. Electron과 순수 
 
 [Releases](../../releases)에서 받을 수 있습니다.
 
-- `MySSH Setup x.y.z.exe` — 설치판
+- `MySSH-Setup-x.y.z.exe` — 설치판
 - `MySSH-x.y.z-portable.exe` — 설치 없이 실행하는 포터블판
 
 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있습니다.

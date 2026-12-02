@@ -26,7 +26,7 @@ There is **no test suite, no linter and no formatter installed**. The
 
 `npm run dist` takes several minutes and produces two targets in sequence
 (NSIS, then portable). A run that leaves a stale `MySSH-*-portable.exe` next to
-a fresh `MySSH Setup *.exe` was interrupted, not completed. The usual cause is
+a fresh `MySSH-Setup-*.exe` was interrupted, not completed. The usual cause is
 the portable exe still running: NSIS reports `Can't open output file`.
 
 `node_modules/`, `dist/`, `src/renderer/vendor/` and `build/icon.*` are
